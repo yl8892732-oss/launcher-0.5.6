@@ -1,0 +1,5 @@
+packages:
+  - '.'
+nodeLinker: hoisted
+storeDir: ../.pnpm-store
+cacheDir: ../.cache/pnpm

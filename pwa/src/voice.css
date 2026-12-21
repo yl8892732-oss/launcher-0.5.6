@@ -1,0 +1,77 @@
+.voice-toggle[data-phase] {
+  background:#e4f4ee;
+  color:#166a56;
+  border-radius:50%;
+  align-self:center;
+  min-height:44px;
+}
+.voice-help[data-phase] {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  grid-template-areas:"wave wave wave" "preview preview preview" "status cancel finish";
+  gap:4px 8px;
+  padding:10px 10px 6px 14px;
+  align-items:center;
+  border:0;
+  border-radius:14px;
+  background:linear-gradient(115deg,#e7f5ee,#eff7f4);
+}
+.voice-help[data-phase] p {
+  grid-area:status;
+  font-size:.94rem;
+  font-weight:550;
+  line-height:1.4;
+  color:#175f50;
+}
+.voice-help[data-phase] button { margin:0; min-width:44px; text-align:center }
+.voice-help[data-phase] .text-button { grid-area:cancel }
+.voice-finish {
+  grid-area:finish;
+  padding:0 14px;
+  color:white;
+  background:var(--accent);
+  font-size:.9rem;
+  font-weight:550;
+  border-radius:24px;
+  min-height:44px;
+}
+.voice-preview {grid-area:preview;display:block;max-height:8em;overflow:auto;overflow-wrap:anywhere;line-height:1.65;padding:4px 6px;font-size:1rem}
+.voice-help button.voice-keyboard {font-size:.9rem}
+.voice-wave {
+  grid-area:wave;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:42px;
+  gap:clamp(4px,1.6vw,8px);
+  color:#21836c;
+}
+.voice-wave i {
+  width:5px;
+  border-radius:6px;
+  background:currentColor;
+}
+[data-phase=preparing] .voice-wave i,
+[data-phase=processing] .voice-wave i { transform:scaleY(.35) }
+@media (prefers-reduced-motion:no-preference) {
+  .voice-wave i { animation:voice-wait 1.25s ease-in-out infinite }
+  [data-phase=listening] .voice-wave i { animation:voice-listen 1.18s ease-in-out infinite }
+  [data-phase=speaking] .voice-wave i { animation:voice-speak .68s ease-in-out infinite }
+  [data-phase=processing] .voice-wave i { animation-duration:.78s }
+}
+@keyframes voice-wait {
+  0%,100% { opacity:.32 }
+  50% { opacity:1 }
+}
+@keyframes voice-listen {
+  0%,100% { transform:scaleY(.32); opacity:.65 }
+  50% { transform:scaleY(.82); opacity:1 }
+}
+@keyframes voice-speak {
+  0%,100% { transform:scaleY(.4) }
+  35% { transform:scaleY(1.1) }
+  70% { transform:scaleY(.65) }
+}
+@media (max-width:355px) {
+  .voice-help[data-phase] { grid-template-columns:1fr 1fr; grid-template-areas:"wave wave" "preview preview" "status status" "cancel finish"; text-align:center }
+}

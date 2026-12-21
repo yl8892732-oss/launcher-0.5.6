@@ -1,0 +1,32 @@
+.greeting {flex:1;min-width:0}
+.greeting h1 {font-size:clamp(1.25rem,calc((100vw - 120px) / 9.4),2.15rem);text-wrap:balance}
+.sort-link {cursor:pointer;color:var(--accent);font-size:.88rem;line-height:44px}
+.sort-link {background:none;text-align:left;padding:0 10px;flex-basis:100%;border-top:1px solid var(--line);border-radius:0}
+.quick-add:has(.voice-help) .sort-link {display:none}
+.thoughts {border:1px solid var(--line);border-radius:18px;background:white;padding:16px}
+.thoughts textarea {display:block;width:100%;margin-top:12px;border:1px solid var(--line);background:#f4f7f5;color:inherit;padding:12px;line-height:1.65;resize:vertical}
+.thoughts footer {flex-wrap:wrap}
+.thoughts footer button {padding-inline:10px;font-size:.9rem}
+.thoughts summary {line-height:44px;cursor:pointer;color:var(--accent)}
+.thoughts .source {white-space:pre-wrap;margin:12px 0 4px}
+.priority-option {width:100%;display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:8px;padding:12px 14px;text-align:left;line-height:1.55;background:#edf5f1;color:#1b5a4e}
+.priority-option:after {content:'→';flex:none}
+.priority-option:hover {background:#dfeee7}
+.thoughts h2 {font-size:1.07rem;line-height:1.6}
+.thoughts p {font-size:.88rem;color:var(--muted);line-height:1.7;margin:6px 0 12px}
+.thoughts>section>div:not(.voice-help),.thoughts footer {display:flex;gap:6px;margin-top:10px;justify-content:space-between}
+.thoughts input,.thoughts select {min-width:0;min-height:46px;background:#f4f7f5;padding:6px;border:1px solid var(--line);color:inherit}
+.thoughts input {flex:1}
+.thoughts select {color:var(--accent);font-size:.9rem}
+.draft-tools {display:flex;gap:8px 16px;flex-wrap:wrap}
+.draft-tools button {font-size:.9rem;min-height:44px;padding:0 4px}
+.revision .numbered {white-space:pre-wrap;max-height:28dvh;overflow:auto;padding:12px 14px;background:#edf5f1;border-radius:14px;color:inherit;margin:16px 0}
+.revision label {display:block;font-size:.9rem;color:var(--muted);line-height:44px}
+.revision textarea {margin:0}
+.revision-voice .voice-toggle {margin:-44px 0 0 auto;position:absolute;right:0;bottom:100%}
+.revision-voice {position:relative}
+.revision-voice .voice-help {margin-top:8px}
+.revision textarea {padding-right:48px}
+.revision [role=alert] {color:#943b32}
+
+.thoughts footer{flex-wrap:wrap}.sort-preview,.support-note{padding:13px 15px;border-radius:16px;background:#ebf5ef;color:#24554b;line-height:1.7;overflow-wrap:anywhere}.sort-preview button{margin-top:10px}

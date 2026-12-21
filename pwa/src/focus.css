@@ -1,0 +1,50 @@
+.focus-dialog{
+  --edge:max(16px,env(safe-area-inset-top),env(safe-area-inset-bottom));
+  --room:calc(var(--viewport-height,100dvh) - 2 * var(--edge) - min(3dvh,24px));
+  position:fixed;inset:calc(var(--viewport-top,0px) + var(--edge)) 0 auto;
+  width:min(470px,calc(100% - 28px));max-width:none;max-height:var(--room);
+  height:calc(min(704px,var(--room)) - var(--panel-lift));margin:0 auto;margin-top:max(0px,calc((var(--room) - 704px)/2));
+  padding:0;overflow:hidden;border:1px solid #ffffffd9;border-radius:28px;
+  color:inherit;background:linear-gradient(160deg,#e5f5ed,#f8fbf8 45%);
+  box-shadow:0 24px 64px #092c2740;
+}
+.focus-dialog::backdrop{background:#102d29a1;backdrop-filter:blur(4px)}
+.focus-scroll{height:100%;overflow:auto;overscroll-behavior:contain;padding:10px clamp(14px,5vw,25px) 16px;scroll-padding:60px 0 20px}
+.focus-dialog .action-view {padding:0;animation:none}
+.focus-dialog .action-back {position:relative;background:#e8f6ef;z-index:1;border-radius:14px;font-size:.92rem}
+.focus-dialog .action-kicker{margin:12px 0 6px;display:flex;align-items:center;gap:7px;color:#246653;font-weight:600}
+.focus-dialog .action-kicker:before{content:'';width:8px;height:8px;border-radius:50%;background:#29856d;box-shadow:0 0 0 4px #28846d14}
+.focus-dialog h1{outline:0;font-size:1.65rem}
+.focus-dialog .action-step {padding:18px;margin:0;gap:10px;border:1px solid #d9ebe2;box-shadow:0 4px 14px #14493408}
+.focus-dialog .action-step h2{font-size:1.3rem;color:#165c4e}
+.focus-dialog .action-step p{margin:0}
+.focus-dialog fieldset{margin-top:16px;gap:9px;grid-template-columns:minmax(0,1fr)}
+.focus-dialog .action-view fieldset>.text-button{min-height:44px}
+.work-summary .progress-caption {align-items:baseline;justify-content:start;gap:4px 12px;font-variant-numeric:tabular-nums}
+.progress-caption b{margin-left:auto;font-size:1.22rem;line-height:1;color:#185b4d}
+.progress-caption strong{font-size:1.12rem}
+.work-summary .step-track{position:relative;height:11px;background:#d6e8df;box-shadow:inset 0 1px 2px #16493812}
+.work-summary .step-track i{border-radius:8px;background:linear-gradient(90deg,#186557,#32a686)}
+.step-track em{position:absolute;inset-block:0;width:4px;background:#f6faf7;transform:translateX(-50%)}
+.memory-settings label,.action-view label.pace-pick{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;min-height:48px}
+.memory-settings input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.memory-settings select,.pace-pick select{border:1px solid #cadfd5;background:white;color:#185a4d;min-height:44px;padding:6px 12px}
+@media(prefers-reduced-motion:no-preference){
+  .focus-dialog[open]{animation:focus-in .26s cubic-bezier(.2,.85,.25,1) both}
+  .focus-dialog[open]::backdrop{animation:veil .2s ease-out both}
+  .focus-dialog[data-leaving=true]{animation:focus-out .17s ease-in both;pointer-events:none}
+  .focus-dialog[data-leaving=true]::backdrop{animation:veil .17s ease-in reverse both}
+  .focus-dialog fieldset,.action-step h2{animation:action-in .18s ease-out}
+  .step-track i{transition:transform .38s cubic-bezier(.2,.8,.2,1)}
+  @keyframes focus-in{from{opacity:0;transform:translateY(24px) scale(.965)}}
+  @keyframes focus-out{to{opacity:0;transform:translateY(16px) scale(.98)}}
+  @keyframes veil{from{opacity:0}}
+}
+@media(max-height:600px){.focus-dialog{--edge:10px}}
+
+.memory-settings label:first-of-type{justify-content:flex-start}
+.focus-dialog .work-summary>span{font-variant-numeric:tabular-nums}
+
+/* With only the final action left, fit the card to its contents. */
+.focus-dialog:has(.finish-task){height:auto;max-height:calc(var(--room) - var(--panel-lift));inset-block-start:calc(var(--viewport-top,0px) + var(--edge) + max(0px,(var(--room) - 430px) / 3));margin-top:0}
+.focus-dialog:has(.finish-task) .focus-scroll{height:auto;padding-bottom:24px;max-height:calc(var(--room) - var(--panel-lift) - max(0px,(var(--room) - 430px) / 3) - 2px)}

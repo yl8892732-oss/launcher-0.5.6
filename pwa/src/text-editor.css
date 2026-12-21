@@ -1,0 +1,187 @@
+/* Geometry follows App's visual-viewport variables; the background stays fixed while editing. */
+.text-editor-dialog {
+  --text-editor-top-gap: max(8px, env(safe-area-inset-top, 0px));
+  --text-editor-bottom-gap: calc(max(8px, env(safe-area-inset-bottom, 0px)) + var(--panel-lift));
+  --text-editor-left-gap: max(8px, env(safe-area-inset-left, 0px));
+  --text-editor-right-gap: max(8px, env(safe-area-inset-right, 0px));
+  position: fixed;
+  inset: auto var(--text-editor-right-gap) auto var(--text-editor-left-gap);
+  top: calc(var(--viewport-top, 0px) + var(--text-editor-top-gap));
+  width: min(600px, calc(100% - var(--text-editor-left-gap) - var(--text-editor-right-gap)));
+  min-width: 0;
+  max-width: none;
+  height: max(0px, calc(var(--viewport-height, 100dvh) - var(--text-editor-top-gap) - var(--text-editor-bottom-gap)));
+  min-height: 0;
+  max-height: max(0px, calc(var(--viewport-height, 100dvh) - var(--text-editor-top-gap) - var(--text-editor-bottom-gap)));
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 0;
+  border: 1px solid #e5ece6;
+  border-radius: 22px;
+  background: #fbfcfa;
+  color: #263c38;
+  box-shadow: 0 18px 70px #123c2326;
+  overflow: hidden;
+  overscroll-behavior: none;
+  /* Deliberately no geometry transitions or transforms, including during focus. */
+  transition: none;
+}
+
+.text-editor-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.text-editor-dialog::backdrop {
+  background:linear-gradient(155deg,#e1efe9,#c7ddd4);
+}
+
+/* An empty, local-only decoration: no private text is cloned or retained.
+   Only this sibling of the input region moves; the real editor stays fixed. */
+.text-editor-motion-ghost {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  border: 1px solid #389c89;
+  border-radius: 12px;
+  box-shadow: 0 3px 14px #2479671a;
+  transform-origin: 0 0;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform, opacity;
+}
+
+.text-editor-motion-ghost[hidden] { display: none; }
+
+.text-editor-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  gap: 4px;
+  min-height: 64px;
+  padding: 8px;
+  border-bottom: 1px solid var(--line, #e4ece7);
+  background: #fbfcfa;
+  touch-action: pinch-zoom;
+}
+
+.text-editor-toolbar h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 650;
+}
+
+.text-editor-toolbar button {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 10px;
+  border: 0;
+  border-radius: 12px;
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.text-editor-cancel {
+  background: transparent;
+  color: var(--accent, #247967);
+}
+
+.text-editor-save {
+  background: var(--accent, #247967);
+  color: white;
+  font-weight: 550;
+}
+
+.text-editor-content {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  padding: 12px 16px 4px;
+  overflow: hidden;
+}
+
+.text-editor-content textarea {
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--line, #e4ece7);
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 17px; /* iOS focus must not trigger automatic text-field zoom. */
+  line-height: 1.65;
+  resize: none;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-padding-block: 8px;
+}
+
+.text-editor-content textarea:focus-visible {
+  outline: 2px solid #389c89;
+  outline-offset: 2px;
+}
+
+.text-editor-status {
+  flex: 0 0 auto;
+  padding: 8px 20px 12px;
+  touch-action: pinch-zoom;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.text-editor-count {
+  margin: 0;
+  text-align: right;
+  color: var(--muted, #52665e);
+}
+
+.text-editor-error {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin: 0 0 4px;
+  color: #9c4932;
+}
+
+:root[data-keyboard=true] .text-editor-dialog {
+  /* The visual viewport already excludes the keyboard and home indicator. */
+  --text-editor-bottom-gap: 8px;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .text-editor-toolbar { min-height: 52px; padding-block: 2px; }
+  .text-editor-content { padding-top: 6px; }
+  .text-editor-status { padding-block: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-editor-motion-ghost { display: none; }
+  .text-editor-toolbar button { transition: none; }
+}
+
+.text-editor-dialog[data-entry=text]{height:min(320px,70dvh)}
+.text-editor-dialog[data-entry=short]{height:182px}
+.text-editor-dialog .text-editor-content input{font-size:17px;min-width:0;width:100%;min-height:40px;height:52px;align-self:center;background:#fff;border:1px solid #89b6a8;border-radius:12px;padding:8px;color:#173c35}
+.text-editor-toolbar h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.text-editor-dialog[open],.text-editor-dialog::backdrop{touch-action:none}
+.text-editor-dialog .text-editor-content textarea{touch-action:pan-y}
+:root:has(.text-editor-dialog[open]){overscroll-behavior:none;overflow:hidden}
+input[aria-haspopup=dialog],textarea[aria-haspopup=dialog]{cursor:text;font-size:16px!important;resize:none!important;caret-color:transparent;touch-action:manipulation}
+@media(max-height:380px){.text-editor-dialog .text-editor-content{padding:4px 10px}.text-editor-toolbar{min-height:44px;padding:0 4px}.text-editor-status{padding:2px 10px}}

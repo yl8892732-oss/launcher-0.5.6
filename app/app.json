@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "启动器",
+    "slug": "launcher-offline",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {"supportsTablet": true, "bundleIdentifier": "app.launcher.offline", "buildNumber": "1"},
+    "android": {"package": "app.launcher.offline", "versionCode": 1, "blockedPermissions": ["android.permission.SCHEDULE_EXACT_ALARM", "android.permission.USE_EXACT_ALARM"]},
+    "plugins": ["expo-sqlite", ["expo-notifications", {"enableRemoteNotifications": false}]]
+  }
+}

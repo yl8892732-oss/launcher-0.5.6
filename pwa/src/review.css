@@ -1,0 +1,40 @@
+.review-link,.review button { background:transparent; display:flex; align-items:center; justify-content:center; color:var(--accent) }
+.review-link { gap:6px; padding:0 6px; font-size:.92rem; font-weight:550 }
+.review { font-variant-numeric:tabular-nums; padding-bottom:20px }
+.review-bar,.review-month,.review-day { display:flex; align-items:center }
+.review-bar { justify-content:space-between; margin:-10px -6px 20px }
+.review-bar h1 { font-size:1.13rem; letter-spacing:.04em }
+.review-bar button { min-width:66px; font-weight:550; gap:2px }
+.review .review-back { justify-content:flex-start; padding:0 }
+.review .review-today { justify-content:flex-end }
+.review-month { margin:0 -8px 18px 2px }
+.review-month>div { flex:1 }
+.review-month h2 { font-size:1.65rem; letter-spacing:-.02em }
+.review-month p,.review-day>span { color:var(--muted); font-size:.85rem; margin-top:5px }
+.review-month button { width:48px; padding:0 }
+.review-month button:disabled { opacity:.3 }
+.review-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); margin:0 -8px; text-align:center; touch-action:pan-y pinch-zoom }
+.review-grid>span { color:var(--muted); font-size:.8rem; padding:8px 0 11px; border-bottom:1px solid #dbe6df }
+.review-grid button { position:relative; padding:0; min-height:54px; color:inherit; touch-action:pan-y pinch-zoom; border-radius:12px }
+.review-grid .later-week::before { position:absolute; content:''; top:0; left:0; right:0; height:1px; background:#dbe6df }
+.review-grid button span { display:grid; place-items:center; width:min(36px,95%); aspect-ratio:1; border-radius:50%; margin-bottom:6px; transition:background-color .16s,color .16s }
+.review-grid button[aria-current=date] span { color:var(--accent); box-shadow:inset 0 0 0 1.5px var(--accent); font-weight:650 }
+.review-grid button[aria-pressed=true] span { background:var(--accent); color:white; font-weight:650 }
+.review-grid button i { position:absolute; width:5px; height:5px; bottom:5px; background:var(--accent); border-radius:50% }
+.review-day { margin:20px 0 12px; justify-content:space-between; gap:8px }
+.review-day h2 { font-size:1.15rem }
+.review-day h2 span { font-size:.9rem; font-weight:400; color:var(--muted); margin-left:3px }
+.review-items,.review-empty { padding:0 15px; margin:0; list-style:none; background:white; border-radius:18px; border:1px solid var(--line) }
+.review-items li+li { border-top:1px solid var(--line) }
+.review-items button { width:100%; text-align:left; padding:15px 0; gap:14px; min-height:64px }
+.review-items time { font-size:.85rem; font-weight:550 }
+.review-items span { line-height:1.55; flex:1; min-width:0; color:#263c38 }
+.review-items svg { width:14px; color:var(--muted) }
+.activity-heading { margin:22px 0 10px; font-size:1rem }
+.activity-list small { display:block; margin-top:5px; color:var(--accent) }
+.review-empty { text-align:center; padding:26px 10px; font-size:.92rem; color:var(--muted) }
+.review-note { margin:18px 3px 0; color:var(--muted); font-size:.78rem; line-height:1.7 }
+@media(prefers-reduced-motion:no-preference) {
+  .review,.review-items { animation:review-in .18s ease-out }
+  @keyframes review-in { from {opacity:0;transform:translateY(4px)} to {opacity:1;transform:none} }
+}
