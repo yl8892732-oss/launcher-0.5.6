@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { newId } from './storage';
 import { stats, type Step, type Part, type WorkTask } from './work';
 
-export type SavePlan=(snapshot:WorkTask,steps:Step[])=>Promise<boolean>;
+export type SavePlan=(snapshot:WorkTask,steps:Step[],shown?:number)=>Promise<boolean>;
 const expand=(p:Part):Step=>({...p,parts:[]});
 const blank=():Step=>({id:newId(),title:'',done:false,parts:[]});
 

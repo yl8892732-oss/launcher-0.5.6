@@ -69,6 +69,6 @@ try{
     clearInterval(timer);
     await mf.dispose();
   });
-  console.log('Launcher 0.5.6  http://localhost:8787/  (Ctrl+C 停止)');
+  console.log('Launcher 0.5.7  http://localhost:8787/  (Ctrl+C 停止)');
   await tick();
 }catch(error){await mf.dispose();throw error;}

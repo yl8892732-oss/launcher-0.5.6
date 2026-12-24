@@ -144,10 +144,10 @@ export async function checkActions({evaluate, wait, call, ready, nextLoad, scree
   await screenshot('action-stuck.png');
   await press('不知道怎么开始');
   await wait("document.querySelector('.action-view [aria-label=下一小步]')");
-  assert.match(await evaluate("document.querySelector('.action-view [aria-label=下一小步]').value"),/文档/);
+  assert.match(await evaluate("document.querySelector('.action-view [aria-label=下一小步]').value"),/查参考资料/);
   await press('换一个');
   await press('就从这一步开始');
-  await has('.action-step','唯一需要');
+  await has('.action-step','手边');
   await press('这一步做完了');
   await wait("!document.querySelector('.action-step button')");
   await press('临时想到');
@@ -381,6 +381,7 @@ export async function checkActions({evaluate, wait, call, ready, nextLoad, scree
     await press('停止规划');
     await has('.agent-plan','已停止');
     await evaluate("window.fetch=window.originalFetch");
+    const quotaStart=Date.now();
     await press('同意发送');
     await has('.agent-plan','待确认');
     await screenshot('agent-draft.png');
@@ -394,8 +395,31 @@ export async function checkActions({evaluate, wait, call, ready, nextLoad, scree
     await press('确认采用');
     await has('.action-step','小步 1/3');
     await has('.work-summary','已完成 1 / 3');
+    const original=await evaluate("document.querySelector('.action-step h2').textContent");
+    await press('帮我分步');
+    await has('.agent-scope','当前小步 · '+original);
+    await has('.agent-scope','刚完成 · 写一句核心观点');
+    await press('同意发送');
+    await has('.agent-plan','仅替换当前小步');
+    await press('确认采用');
+    await has('.action-step','小步 1/5');
     await press('撤回这次计划调整');
-    await wait("!document.querySelector('.action-step').textContent.includes('小步 1/3')");
+    await has('.action-step','小步 1/3');
+    assert.equal(await evaluate("document.querySelector('.action-step h2').textContent"),original);
+    await press('这一步做完了');
+    await has('.action-step','小步 2/3');
+    await press('我卡住了');
+    await press('不知道怎么开始');
+    await wait("document.querySelector('[aria-label=下一小步]')");
+    const next=await evaluate("document.querySelector('[aria-label=下一小步]').value");
+    await press('帮我分步');
+    await has('.agent-scope','当前小步 · '+next);
+    await has('.agent-scope','刚完成 · '+original);
+    await press('返回，不修改');
+    await press('从这里继续');
+    await has('.action-step','小步 2/3');
+    // Three mock plans plus six personal requests exceed the same device's 8/min limit.
+    await new Promise(resolve=>setTimeout(resolve,Math.max(0,61000-(Date.now()-quotaStart))));
   }
   return {planning:process.env.LAUNCHER_PUSH_TEST==='local',memory:true,dialogMotion:true,manualPlan:true,priorityStart:true,thoughts:true,offline:true,voice:'mock interim, recovery, late final, multi-result',pauseResume:true,interruptReturn:true,restart:true,progress:true,backup:true};
 }

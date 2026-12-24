@@ -14,6 +14,7 @@ export function Thoughts({existing,raw,update,busy,close,save,canStart}:{
   const [rows,setRows]=useState<Thought[]|null>(null);
   const [choosing,setChoosing]=useState(false);
   const overLimit=raw.length>DRAFT_LIMIT;
+  const [review,setReview]=useState<string[]>([]);
   const [ask,setAsk]=useState(false);
   const [revising,setRevising]=useState(false);
   const [error,setError]=useState('');
@@ -25,7 +26,7 @@ export function Thoughts({existing,raw,update,busy,close,save,canStart}:{
     setHistory(entries=>entries.slice(0,-1));
   }
   function editOriginal(){
-    setAsk(false);setHistory([]);setRows(null);setChoosing(false);setError('');
+    setReview([]);setAsk(false);setHistory([]);setRows(null);setChoosing(false);setError('');
   }
   function manual(){
     const list=sortThoughts(raw);
@@ -41,10 +42,11 @@ export function Thoughts({existing,raw,update,busy,close,save,canStart}:{
       onChange={e=>{setAsk(false);update(e.target.value);setError('');}}/>
     {reassurance(raw)&&<p className="support-note">{reassurance(raw)}</p>}
     <p>自己整理时，换行或用分号分开。{raw.length} / {DRAFT_LIMIT}</p>
-    {ask&&!overLimit&&<Suspense fallback={<p>正在打开分行助手…</p>}><SortAgent raw={raw} accept={items=>{
+    {ask&&!overLimit&&<Suspense fallback={<p>正在打开分行助手…</p>}><SortAgent raw={raw} accept={(items,missing)=>{
+      setReview(missing);
       const first=items.some(r=>r.choice==='first');
       setRows(items.map(r=>r.choice==='skip'?{...r,choice:'later'}:r));
-      setChoosing(items.length>1&&!first&&items.some(r=>r.choice==='skip'));setError('');
+      setChoosing(!missing.length&&items.length>1&&!first&&items.some(r=>r.choice==='skip'));setError('');
     }}/></Suspense>}
     {overLimit && <p role="alert">听写已完整保留。可在本机分行整理，或缩短后再编辑。</p>}
     {error && <p role="alert">{error}</p>}
@@ -92,6 +94,10 @@ export function Thoughts({existing,raw,update,busy,close,save,canStart}:{
       <><h2>{first?'今天先做这一件':'这些事，想怎么安排？'}</h2>
       <p role="status">{first?items[0].title+' · ':''}稍后 {items.filter(t=>t.bucket==='later').length} 件，暂不记 {rows.length-items.length} 件</p></>}
     <details><summary>核对原文</summary><p className="source">{raw}</p></details>
+    {!!review.length&&<section><strong>可能漏掉了，点一下补入草稿</strong>
+      {review.map((s,i)=><button key={i} disabled={busy||rows.length>=12||s.length>200} onClick={()=>{
+        setHistory([]);setRows([...rows,{text:s,choice:'later',source:s}]);setReview(review.filter((_,j)=>j!==i));
+      }}>{s}</button>)}</section>}
     {rows.map(({text,choice,source},i)=><section key={i}>
       {hints[i] && <p className="source">{hints[i]}</p>}
       {source && source!==text && <p className="source">「{source}」</p>}

@@ -1,4 +1,4 @@
-# 启动器 0.5.6 · 规划 API 接入与使用规则
+# 启动器 0.5.7 · 规划 API 接入与使用规则
 
 [打开本机 DeepSeek API 设置](http://localhost:8787/?api=1)。默认仍为模拟规划。个人测试可使用自己的临时密钥，原有服务端密钥模式继续仅限本机。提醒、手动计划和本机记忆均不需要密钥。
 
@@ -21,7 +21,7 @@
 
 1. 在设置顶部展开「DeepSeek API · 配置与测试」，粘贴专用测试 Key，点「本页启用 · 暂不调用」。这一步只校验格式，不验证余额或联网。不要在聊天里粘贴密钥。不要在共用设备上使用。
 2. 保持标签页打开。经你同意后，点「同意计费并测试一次」会提交虚构的论文第三步，要求返回一个 8 分钟内的动作。页面显示耗时和结果。可以分享结果或错误提示，请勿分享请求头、网络日志或填有密钥的截图。
-3. 关闭设置，在同一标签页开始任务 → 帮我分步 → 确认显示 DeepSeek 测试 → 检查发送范围 → 同意计费并生成草稿。每次最多两次模型请求。失败不退回模拟，不自动重试。结束后清除密钥，或刷新页面。关闭设置本身不清除。
+3. 关闭设置，在同一标签页开始任务 → 帮我分步 → 确认显示 DeepSeek 测试 → 检查发送范围 → 同意计费并生成草稿。0.5.7 个人规划每次确认调用模型一次。失败不退回模拟，不自动重试。结束后清除密钥，或刷新页面。关闭设置本身不清除。
 4. 密钥暂存在标签页内存，确认调用时经 Cloudflare Worker 转发至固定 DeepSeek 地址。应用不写入本地存储、备份或 D1，不提供密钥回读接口。请关闭浏览器密码保存、网络录制和请求头采集。填入手机或另一台设备的密钥不会同步给开发者。以后需要开发者在本机独立运行命令时可用第 2 节的 .dev.vars 方式。
 5. GET /api/agent/config 返回 {"provider":"mock","personal":true} 表示支持个人测试。仅在此模式下，个人请求的 provider 为 deepseek，Authorization 为 Bearer 加个人密钥，X-Agent-Device 为 Bearer 加原设备凭据。其余字段与第 3 节一致。个人模式固定 deepseek-flash，不使用站点密钥。沿用模拟站全局次数限制，另按每设备 UTC 当日累计规划少于 20 次准入，模拟次数也计入。错误 provider_key、provider_balance、provider_denied、provider_request 分别检查密钥、余额、权限或模型参数。
 
@@ -56,8 +56,8 @@ POST /api/agent/plan 要求 Origin 等于目标协议、主机及端口。浏览
 | runId、taskRef | 每次分别生成随机引用，16–128 位 ASCII 字母、数字、下划线或连字符。不要用真实任务 ID。重复示例请换新引用 |
 | revision | 本机计划版本，非负 JS 安全整数 |
 | goal | 单个任务目标。所有文本字段去空白后非空，原串最多 200 个 UTF-16 码元 |
-| intent | plan 新建框架，只接受 task。split_current 只拆当前主步骤，只接受 step。suggest_next 只给一个动作，接受两种范围 |
-| current | 必填 id 和已完成主步骤数 done（整数 0–100）。id 为 task 时禁止 title，为 step 时必须给 title。可选 cue 断点、next 下一步，须单独获准，不传时省略。当前 UI 不发送 next |
+| intent | plan 新建框架，只接受 task。split_current 只拆当前小步（无小步时拆当前主步骤），只接受 step。suggest_next 只给一个动作，接受两种范围 |
+| current | 必填 id 和已完成主步骤数 done（整数 0–100）。id 为 task 时禁止 title，为 step 时必须给 title。可选 cue 断点、next 下一步，须单独获准，不传时省略。part 为当前小步，仅用于 step。lastDone 为最近完成的计划动作。手写 next 和 cue 可一同取消勾选 |
 | availableMinutes | 本次可用时间，整数 1–240，优先于偏好 |
 | paceHintMinutes | 可选，每步建议分钟数，整数 1–240。不要发送原始历史 |
 
@@ -77,7 +77,7 @@ HTTP 200 必须核对 runId、taskRef、revision、operation 和 scope 分别匹
 ## 4 · 权限、成本和错误
 
 - 前端只在用户主动请求并确认预览后提交。不传其他任务、整月记录、音频、完整备注。Worker 的 agent_runs 只记录设备与运行引用的摘要和时间，后续请求清理超过 24 小时的运行。供应商会收到授权内容，不要测试敏感信息。
-- 当前适配器 POST https://api.deepseek.com/chat/completions ，请求设 thinking.type=disabled、tool_choice=required、max_tokens=1200。首轮只允许 get_progress({}) 和有偏好时的 get_pace_hint({})。次轮仅 propose_steps({status,reason,steps})。最多两轮、三个工具调用，禁止跨任务、写入、发送消息或任意工具。标题中的命令无权限。MCP 仅本地只读测试。实现见 [agent.mjs](../reminder-worker/src/agent.mjs) 和 [policy.mjs](../reminder-worker/src/policy.mjs)。
+- 当前适配器 POST https://api.deepseek.com/chat/completions ，请求设 thinking.type=disabled、tool_choice=required、max_tokens=1200。0.5.7 个人模式通过 X-Plan-Mode 请求 direct，直接发送授权快照，只开放 propose_steps。旧版兼容路径首轮只允许 get_progress({}) 和有偏好时的 get_pace_hint({})。次轮仅 propose_steps({status,reason,steps})。最多两轮、三个工具调用，禁止跨任务、写入、发送消息或任意工具。标题中的命令无权限。MCP 仅本地只读测试。实现见 [agent.mjs](../reminder-worker/src/agent.mjs) 和 [policy.mjs](../reminder-worker/src/policy.mjs)。
 - 每设备并发 1，滚动 60 秒最多 8 次，全站并发 4。UTC 每日按同一 D1 的运行总数判断，mock 阈值 500，deepseek 阈值 20。切换模式仍共享计数。运行超时 30 秒，占位最长 35 秒，按同一凭据和 runId 去重约 24 小时。已占位的失败和取消也计次，取消不能保证免计费。提醒不触发规划。
 
 失败响应如 `{"error":"busy_or_limit"}`。保留原计划并允许手动继续，无自动重试。

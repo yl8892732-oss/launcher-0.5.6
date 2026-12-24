@@ -1,6 +1,6 @@
 import init from '@sqlite.org/sqlite-wasm';
 import { listTasks,memoryPreferences } from './storage';
-import { month,observations,pace,taskContext,defaults,type Sample,type Context,type Recall } from './memory';
+import { month,peers,observations,pace,taskContext,defaults,type Sample,type Context,type Recall } from './memory';
 
 let engine:ReturnType<typeof init>|undefined;
 async function refresh(id?:string):Promise<Recall>{
@@ -19,7 +19,7 @@ async function refresh(id?:string):Promise<Recall>{
         db.exec('DELETE FROM samples WHERE at<=?', {bind:[cutoff]});
         for(const task of tasks){
           if((!task.progress&&!task.plan?.length)||task.updatedAt<=prefs.since)continue;
-          const stamp=JSON.stringify([task.updatedAt,task.revision,task.progress?.mode,prefs.since]);
+          const stamp=JSON.stringify([2,task.updatedAt,task.revision,task.progress?.mode,prefs.since]);
           const same=old.get(task.id)===stamp;
           old.delete(task.id);
           if(same)continue;
@@ -34,7 +34,8 @@ async function refresh(id?:string):Promise<Recall>{
         }
       });
       const data=id && db.selectValue('SELECT data FROM summaries WHERE id=?',[id]);
-      const samples=db.selectObjects('SELECT at,minutes,adjustment FROM samples') as unknown as Sample[];
+      const ids=new Set(peers(tasks,id).map(t=>t.id));
+      const samples=db.selectObjects('SELECT id,at,minutes,adjustment FROM samples').filter(r=>ids.has(String(r.id))) as unknown as Sample[];
       return {pace:pace(samples,prefs,now),context:data?JSON.parse(String(data)) as Context:undefined};
     } finally {db.close();}
   } finally {pool.pauseVfs();}

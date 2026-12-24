@@ -179,7 +179,7 @@ export async function toggleTask(id: string): Promise<Task> {
   return serial(() => changeTask(id, task => markCompletion(task, Date.now())));
 }
 
-export function savePlan(snapshot:WorkTask, steps:Step[]) {
+export function savePlan(snapshot:WorkTask, steps:Step[],shown?:number) {
   return serial(()=>transaction<WorkTask>('readwrite',(store,done,fail)=>{
     const prefs=store.transaction.objectStore(DEVICE).get('memory');
     const request=store.get(snapshot.id);
@@ -187,8 +187,8 @@ export function savePlan(snapshot:WorkTask, steps:Step[]) {
       try{
         if(!request.result)throw Error('任务不存在');
         if(request.result.updatedAt!==snapshot.updatedAt || request.result.title!==snapshot.title)throw Error('任务内容或进度已变化，请重新打开');
-        const task=revisePlan(request.result,snapshot.revision,steps);
-        if(prefs.result?.enabled===false)delete task.paceEdits;
+        const task=revisePlan(request.result,snapshot.revision,steps,shown && shown>(prefs.result?.since??0)?shown:undefined);
+        if(prefs.result?.enabled===false){delete task.paceEdits;delete task.adoptions;}
         store.put(task);
         done(task);
       }catch(error){fail(error);}
@@ -242,7 +242,7 @@ export async function deleteTask(id: string): Promise<void> {
 }
 
 export async function exportTasks(): Promise<string> {
-  const tasks: WorkTask[] = (await listTasks()).map(({paceEdits,firstAt,...task})=>task);
+  const tasks: WorkTask[] = (await listTasks()).map(({paceEdits,adoptions,firstAt,...task})=>task);
   return JSON.stringify({ schemaVersion: tasks.some(t => t.revision || t.plan || t.pinned) ? 3 : tasks.some(t=>t.progress) ? 2 : 1, exportedAt: new Date().toISOString(), tasks }, null, 2);
 }
 
@@ -370,7 +370,7 @@ export function memoryPreferences(value?:Preferences){
             const row=cursor.result;
             if(!row)return;
             const task:WorkTask=row.value;
-            if(task.paceEdits){delete task.paceEdits;row.update(task);}
+            if(task.paceEdits||task.adoptions){delete task.paceEdits;delete task.adoptions;row.update(task);}
             row.continue();
           };
         }

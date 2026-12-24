@@ -13,6 +13,7 @@ export type Progress = {
 export type Part = { id:string; title:string; done:boolean; minutes?:number };
 export type Step = Part & { parts:Part[] };
 export type WorkTask = Task & { pinned?:boolean; firstAt?:number; progress?:Progress; plan?:Step[]; revision?:number; temporary?:boolean;
+  adoptions?:{shown:number;at:number;offset:number;id:string}[];
   paceEdits?:{at:number;direction:number}[] };
 
 export function currentStep(plan?:Step[]) {
@@ -41,7 +42,7 @@ export function readPlan(plan:Step[]):Step[] {
   });
 }
 
-export function revisePlan(task:WorkTask,revision:number|undefined,rows:Step[]):WorkTask {
+export function revisePlan(task:WorkTask,revision:number|undefined,rows:Step[],shown?:number):WorkTask {
   if(task.completedAt!==null || task.revision!==revision)throw Error('进度已变化，请重新打开');
   const plan=readPlan(rows);
   const fixed=(list:Step[])=>list.flatMap(s=>s.done?[s]:s.parts.some(p=>p.done)?
@@ -54,7 +55,11 @@ export function revisePlan(task:WorkTask,revision:number|undefined,rows:Step[]):
   const direction=Math.sign(change || (plan.length<old.size?-1:0));
   const paceEdits=(task.paceEdits??[]).filter(e=>e.at>now-30*86400000);
   if(direction && task.plan?.length && plan.length)paceEdits.push({at:now,direction});
-  return {...task,paceEdits,plan,revision:(revision??0)+1,updatedAt:Date.now()};
+  const adoptions=task.adoptions?.filter(a=>a.shown>now-30*86400000 &&
+    plan.some(s=>s.id===a.id||s.parts.some(p=>p.id===a.id)))??[];
+  const first=currentStep(plan);
+  if(shown&&shown<=now&&first)adoptions.push({shown,at:now,offset:task.progress?.events.length??0,id:first.id});
+  return {...task,adoptions,paceEdits,plan,revision:(revision??0)+1,updatedAt:Date.now()};
 }
 
 export function blocked(p?:Progress){
@@ -135,9 +140,11 @@ export function advance(task:WorkTask, action:WorkAction, at:number, parent?:str
   const next = 'next' in action ? action.next.trim() : action.kind === 'step' ? '' : old?.next ?? '';
   if (cue.length > 200 || next.length > 200 || (action.kind === 'restart' && !next))
     throw new Error('请把下一步写成 200 字以内的短句');
+  const stepId=action.kind==='step'?action.stepId:
+    !next&&['resume','continue','start'].includes(kind)?currentStep(plan)?.id:undefined;
   const progress:Progress = {
     mode: kind === 'pause' || kind === 'interrupt' ? 'paused' : 'active', cue, next,
-    events: [...(old?.events ?? []), {kind,at,...(action.kind==='step' && action.stepId?{stepId:action.stepId}:{})}],
+    events: [...(old?.events ?? []), {kind,at,...(stepId?{stepId}:{})}],
   };
   const returnTo = parent ?? old?.returnTo;
   if (returnTo) progress.returnTo = returnTo;

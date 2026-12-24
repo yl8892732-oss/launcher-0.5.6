@@ -183,7 +183,7 @@ try {
     process.env.LAUNCHER_PWA_TEST_URL=(await mf.ready).href;
     process.env.LAUNCHER_PUSH_TEST='local';
     await import('../pwa/scripts/browser-check.mjs');
-    assert.equal(modelCalls,11);
+    assert.equal(modelCalls,6);
     assert.ok(!JSON.stringify(await db.prepare('SELECT * FROM agent_runs').all()).includes('sk-local-fixture'));
     const row=await db.prepare("SELECT state,revision FROM plans WHERE device<>? AND id<>'letter-test'").bind(deviceId).first();
     assert.deepEqual(row,{state:'cancelled',revision:2});

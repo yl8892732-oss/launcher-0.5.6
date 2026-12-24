@@ -28,7 +28,7 @@ export async function submit(payload:object,secret:string,signal:AbortSignal,mod
   if(mode==='temporary'&&!token)throw Error('临时密钥已清除，请重新设置。');
   const response=await fetch('/api/agent/plan',{method:'POST',credentials:mode==='saved'?'same-origin':'omit',cache:'no-store',redirect:'error',signal,
     headers:{'Content-Type':'application/json',...(mode==='saved'?{'X-Agent-Key':'saved'}:{Authorization:'Bearer '+(mode==='temporary'?token:secret)}),
-      ...(mode!=='mock'?{'X-Agent-Device':'Bearer '+secret}:{})},body:JSON.stringify(payload)});
+      ...(mode!=='mock'?{'X-Agent-Device':'Bearer '+secret,'X-Plan-Mode':'direct'}:{})},body:JSON.stringify(payload)});
   if(!response.ok){
     const messages:Record<string,string>={
       key_expired:'凭据已失效，请打开设置重新启用。',

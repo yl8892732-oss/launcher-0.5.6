@@ -259,10 +259,10 @@ export default function App() {
     try { await action(); } catch (e) { (inPanel ? setPanelError : setError)(message(e)); }
     finally { operation.current = false; setBusy(false); }
   }
-  const savePlan:SavePlan=async(snapshot,rows)=>{
+  const savePlan:SavePlan=async(snapshot,rows,shown)=>{
     let saved=false;
     await run(async()=>{
-      const updated=await storage.savePlan(snapshot,rows);
+      const updated=await storage.savePlan(snapshot,rows,shown);
       replace(updated);
       if(panel)setSelected(updated);
       saved=true;
@@ -365,7 +365,7 @@ export default function App() {
     <FocusDialog>{doing && active && <>
       {error && <p className="error-box" role="alert">{error}</p>}
       {notice && <p role="status" className="panel-notice">{notice}</p>}
-      <ActionView pace={memory.state.pace.minutes} context={memory.context!} savePlan={savePlan} key={active.id} task={active} parent={parent} busy={busy} back={()=>setDoing(false)}
+      <ActionView pace={memory.context===memory.state.context?memory.state.pace.minutes:memory.state.prefs.minutes} context={memory.context!} savePlan={savePlan} key={active.id} task={active} parent={parent} busy={busy} back={()=>setDoing(false)}
         commit={action=>applyWork(active.id,action)} finish={()=>toggle(active)}
         capture={async title=>{
           let saved=false;

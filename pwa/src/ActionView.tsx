@@ -63,7 +63,7 @@ export function ActionView({ task, parent, busy, back, commit, capture, finish,s
     {done && <ProgressInfo task={task}/>}
     <fieldset key={mode+choice} disabled={busy}>
       {mode==='agent' && <Suspense fallback={<p>正在打开规划…</p>}><AgentPlan initialContext={reason} task={task} context={context} pace={pace} budget={today} close={()=>show('doing')}
-        save={async(snapshot,rows)=>{if(!await savePlan(snapshot,rows))return false;setUndo(snapshot);return true;}}/></Suspense>}
+        save={async(snapshot,rows,shown)=>{if(!await savePlan(snapshot,rows,shown))return false;setUndo(snapshot);return true;}}/></Suspense>}
       {plan && !!duration && <p className="action-muted">每步可以按 {duration} 分钟安排，写下到时能完成的动作。</p>}
       {plan && <PlanEditor task={task} split={mode==='split'} close={()=>show('doing')} save={async(snapshot,rows)=>{
         if(!await savePlan(snapshot,rows))return false;

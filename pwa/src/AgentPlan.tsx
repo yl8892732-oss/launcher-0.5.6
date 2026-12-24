@@ -1,7 +1,7 @@
 import {Entry} from './Entry';
 import {currentMode,submit,type Mode} from './personal';
 import {useEffect,useRef,useState} from 'react';
-import type {Context} from './memory';
+import {planningProgress,type Context} from './memory';
 import type {SavePlan} from './Plan';
 import type {WorkTask,Step} from './work';
 import {newId,pushDevice} from './storage';
@@ -32,7 +32,9 @@ export function AgentPlan({initialContext,task,context,pace,budget,save,close}:{
   const main=rows.find(r=>!r.done);
   const [intent,choose]=useState<Intent>(initialContext?'suggest_next':main?'split_current':'plan');
   const [time,setTime]=useState(budget||30);
-  const [includeCue,setIncludeCue]=useState(!!summary.cue);
+  const note=snapshot.progress?.next;
+  const details=<>{summary.part&&<p>当前小步 · {summary.part}</p>}{summary.lastDone&&<p>刚完成 · {summary.lastDone}</p>}</>;
+  const [includeCue,setIncludeCue]=useState(!!(summary.cue||note));
   const [includePace,setIncludePace]=useState(!!pace);
   const [provider,setProvider]=useState<Provider>();
   const [error,setError]=useState('');
@@ -40,6 +42,7 @@ export function AgentPlan({initialContext,task,context,pace,budget,save,close}:{
   const [trace,setTrace]=useState<string[]>([]);
   const [reason,setReason]=useState('');
   const [steps,setSteps]=useState<Draft[]>([]);
+  const shown=useRef(0);
   const pending=useRef<AbortController|null>(null);
   const root=useRef<HTMLElement>(null);
   useEffect(()=>{
@@ -67,10 +70,9 @@ export function AgentPlan({initialContext,task,context,pace,budget,save,close}:{
     pending.current=controller;
     const timer=setTimeout(()=>controller.abort(),30000);
     const runId=newId(),taskRef=newId(),revision=snapshot.revision??0;
-    const current={id:main?'step':'task',title:main?.title,done:summary.done,
-      cue:includeCue?summary.cue:undefined};
+    const current=planningProgress(summary,includeCue);
     const payload={followups:nextHistory.length?nextHistory:undefined,context:provider==='deepseek'&&contextText.trim()?contextText.trim():undefined,runId,taskRef,revision,provider,intent,goal:snapshot.title,current,
-      availableMinutes:time,paceHintMinutes:includePace&&pace?pace:undefined};
+      availableMinutes:time,paceHintMinutes:includePace&&pace?Math.min(time,pace):undefined};
     const active=()=>pending.current===controller;
     try{
       setStatus('正在准备本次规划…');
@@ -91,7 +93,7 @@ export function AgentPlan({initialContext,task,context,pace,budget,save,close}:{
             (!['clarify','no_action'].includes(data.status)||data.steps.length)))throw Error('草稿未通过核对，原计划不变。');
         if(data.status==='clarify'&&rounds>=2)setError('已到补充次数上限，可以先手动写一个动作。');
         setHistory(nextHistory);setAnswer('');setRounds(n=>n+1);setKind(data.status);
-        setReason(data.reason);setTrace(data.trace);setSteps(data.steps);
+        shown.current=Date.now();setReason(data.reason);setTrace(data.trace);setSteps(data.steps);
       };
       if(navigator.locks)await navigator.locks.request('launcher-plan',{ifAvailable:true},async lock=>{
         if(!lock)throw Error('另一个窗口正在规划。');await execute();
@@ -107,9 +109,9 @@ export function AgentPlan({initialContext,task,context,pace,budget,save,close}:{
     const additions:Step[]=steps.map(s=>({id:newId(),title:s.title.trim(),minutes:s.minutes,done:false,parts:[]}));
     const prepend=intent==='suggest_next';
     const plan=main?rows.map(row=>row!==main?row:{...row,parts:[
-      ...row.parts.filter(s=>s.done),...additions,...(prepend?row.parts.filter(s=>!s.done):[])
+      ...row.parts.filter(s=>s.done),...additions,...row.parts.filter(s=>!s.done).slice(prepend?0:1)
     ]}):[...rows,...additions];
-    if(await save(snapshot,plan))close();
+    if(await save(snapshot,plan,shown.current))close();
   }
   const invalid=!steps.every(valid)||sum(steps)>time||new Set(steps.map(s=>s.title.trim())).size!==steps.length;
   return <section className="agent-plan" ref={root}>
@@ -121,8 +123,8 @@ export function AgentPlan({initialContext,task,context,pace,budget,save,close}:{
       {history.length>0&&<details><summary>这次补充了什么</summary>{history.map((item,i)=><p key={i}>{item.answer}</p>)}</details>}
       {!!steps.length && <>
         <strong>待确认 · {sum(steps)} / {time} 分钟</strong>
-        {main && intent==='split_current' && main.parts.some(s=>!s.done) && <details open><summary>将替换这些未完成的小步</summary>
-          {main.parts.filter(s=>!s.done).map(s=><p key={s.id}>{s.title}</p>)}</details>}
+        {main && intent==='split_current' && main.parts.some(s=>!s.done) && <details open><summary>仅替换当前小步</summary>
+          {main.parts.filter(s=>!s.done).slice(0,1).map(s=><p key={s.id}>{s.title}</p>)}</details>}
         {steps.map((s,i)=><div className="agent-row" key={i}>
           <Entry rows={Math.max(2,Math.min(6,Math.ceil(s.title.length/11)))} aria-label={'草稿步骤 '+(i+1)} maxLength={200} value={s.title} onChange={e=>setSteps(steps.map((r,j)=>j===i?{...r,title:e.target.value}:r))}/>
           <Entry type="number" min={1} max={time} aria-label={'预计分钟 '+(i+1)} value={s.minutes||''} onChange={e=>setSteps(steps.map((r,j)=>j===i?{...r,minutes:Number(e.target.value)}:r))}/>
@@ -136,7 +138,7 @@ export function AgentPlan({initialContext,task,context,pace,budget,save,close}:{
         <p>仅限当前任务，还可补充 {3-rounds} 次。将重发本次任务、补充记录和上一条问题或建议。</p>
         <details><summary>查看本次发送内容</summary>
           <p>{snapshot.title} · {main?.title} · 已完成 {summary.done} 步 · {time} 分钟</p>
-          <p>{contextText} {includeCue?summary.cue:''} {includePace&&pace?'每步约 '+pace+' 分钟':''}</p>
+          {details}<p>{contextText} {includeCue?[summary.cue,note].filter(Boolean).join(' · '):''} {includePace&&pace?'每步约 '+Math.min(time,pace)+' 分钟':''}</p>
           {history.map((turn,i)=><p key={i}>{turn.question} / {turn.answer}</p>)}
           <p>{steps.length?steps[0].title:reason} / {answer}</p>
         </details>
@@ -156,11 +158,11 @@ export function AgentPlan({initialContext,task,context,pace,budget,save,close}:{
         <small>{contextText.length} / 500 · 不会自动发送备注</small></label>}
       <div className="agent-scope"><strong>本次发送给 {provider==='mock'?'启动器 Worker':'启动器 Worker 和 DeepSeek'}</strong>
         <p>{snapshot.title} · 已完成 {summary.done} 步{main?' · 当前「'+main.title+'」':''}</p>
-        {summary.cue&&<label><input type="checkbox" checked={includeCue} onChange={e=>setIncludeCue(e.target.checked)}/>上次停在 · {summary.cue}</label>}
-        {!!pace&&<label><input type="checkbox" checked={includePace} onChange={e=>setIncludePace(e.target.checked)}/>建议每步 {pace} 分钟</label>}
+        {details}{(summary.cue||note)&&<label><input type="checkbox" checked={includeCue} onChange={e=>setIncludeCue(e.target.checked)}/>断点与下一步 · {[summary.cue,note].filter(Boolean).join(' · ')}</label>}
+        {!!pace&&<label><input type="checkbox" checked={includePace} onChange={e=>setIncludePace(e.target.checked)}/>建议每步 {Math.min(time,pace)} 分钟</label>}
       </div>
-      <p>{provider==='mock'?'按预设规则生成示例。':'真实调用可能计费，每次最多两次模型请求。'}只生成草稿，保留已完成步骤和手写断点。</p>
-      {main && <p>只调整「{main.title}」下的小步。其他主步骤保持原样。</p>}
+      <p>{provider==='mock'?'按预设规则生成示例。':'真实调用可能计费，每次发起一次模型请求。'}只生成草稿，保留已完成步骤和手写断点。</p>
+      {main && <p>{intent==='suggest_next'?'在当前动作前添加一步。':'只拆「'+(summary.part||main.title)+'」。'}其他步骤保持原样。</p>}
       <button className="primary-button" disabled={!minutes(time)} onClick={()=>void request()}>{provider==='mock'?'同意发送并生成草稿':'同意计费并生成草稿'}</button>
     </>:!error&&<p>正在检查服务…</p>}
     {error&&<p role="alert">{error}</p>}

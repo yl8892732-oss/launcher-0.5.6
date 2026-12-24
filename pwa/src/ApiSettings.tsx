@@ -58,7 +58,7 @@ export default function ApiSettings(){
       const data=await submit(input,device.secret,controller.signal,choice);
       if(data.runId!==input.runId||data.taskRef!==input.taskRef||data.revision!==0||data.scope!=='step'||
         data.operation!==input.intent||data.status!=='draft'||data.steps?.length!==1||
-        data.trace?.join(',')!=='get_progress,propose_steps'||!Number.isInteger(data.steps[0].minutes)||
+        !['propose_steps','get_progress,propose_steps'].includes(data.trace?.join(','))||!Number.isInteger(data.steps[0].minutes)||
         data.steps[0].minutes<1||data.steps[0].minutes>8)throw Error('未得到预期的 8 分钟内单步草稿。');
       setResult('测试通过 · '+((performance.now()-start)/1000).toFixed(1)+' 秒 · 已读取进度并生成草稿。建议用 '+data.steps[0].minutes+' 分钟，'+data.steps[0].title);
     }catch(e){setResult(controller.signal.aborted?'测试已停止，已发出的调用仍可能计费。':e instanceof TypeError?'连接失败，请检查网络。':(e as Error).message);}
@@ -77,7 +77,7 @@ export default function ApiSettings(){
       <p>调用时经本站 Worker 转交 DeepSeek。共用此浏览器的人也能消耗余额，仅在私人设备记住。删除本机凭据不会撤销供应商密钥。</p>
     </>}
     {on&&!checking&&<>
-      <p>虚构测试 · 写论文第 3 步，已选好两篇文献，只给一个 8 分钟内能做的动作。最多调用模型两次，可能计费，不读取或修改你的任务。</p>
+      <p>虚构测试 · 写论文第 3 步，已选好两篇文献，只给一个 8 分钟内能做的动作。调用模型一次，可能计费，不读取或修改你的任务。</p>
       {busy?<button className="text-button" onClick={()=>running.current?.abort()}>停止测试</button>:
         <button className="primary-button full-width" onClick={()=>void test()}>同意计费并测试一次</button>}
     </>}

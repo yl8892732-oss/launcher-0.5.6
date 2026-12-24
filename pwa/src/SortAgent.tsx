@@ -3,7 +3,7 @@ import {currentMode,submit,type Mode} from './personal';
 import {newId,pushDevice} from './storage';
 import type {Thought} from './sortThoughts';
 
-export default function SortAgent({raw,accept}:{raw:string;accept:(items:Thought[])=>void}){
+export default function SortAgent({raw,accept}:{raw:string;accept:(items:Thought[],review:string[])=>void}){
   const [mode,setMode]=useState<Mode>();
   const [error,fail]=useState('');
   const [busy,setBusy]=useState(false);
@@ -30,8 +30,9 @@ export default function SortAgent({raw,accept}:{raw:string;accept:(items:Thought
       if(response.runId!==body.runId||response.taskRef!==body.taskRef||response.operation!=='organize'||
         !Array.isArray(rows)||rows.length>12||rows.some(r=>typeof r.text!=='string'||!r.text.trim()||r.text.length>200||
         !r.source||!raw.includes(r.source)||!['first','later','skip'].includes(r.choice)))throw Error('草稿与原文不符，请自己分行。');
-      if(!rows.length){fail('暂时没找到需要你做的事。可以先歇一会，或补充一句再试。');return;}
-      accept(rows);
+      const review=Array.isArray(response.review)?response.review.filter((s:unknown)=>typeof s==='string'&&raw.includes(s)):[];
+      if(!rows.length&&!review.length){fail('暂时没找到需要你做的事。可以先歇一会，或补充一句再试。');return;}
+      accept(rows,review);
     }catch(e){
       if(pending.current===controller)fail(controller.signal.aborted?'已停止，原文还在。':e instanceof TypeError?'网络未连接，可以自己分行。':(e as Error).message);
     }finally{clearTimeout(timeout);if(pending.current===controller){pending.current=null;setBusy(false);}}

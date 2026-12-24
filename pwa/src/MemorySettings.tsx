@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {defaults,recall,taskContext,type Preferences,type Recall} from './memory';
+import {defaults,recall,taskContext,month,outcomes,category,type Preferences,type Recall} from './memory';
 import {memoryPreferences} from './storage';
 import type { WorkTask } from './work';
 
@@ -71,15 +71,19 @@ export function useMemory(tasks:WorkTask[],active?:WorkTask){
   }
   const context=active && (state.context?.taskId===active.id && state.context.revision===(active.revision??0) &&
     state.context.goal===active.title ? state.context : taskContext(active));
-  return {state,change,error,context,saving};
+  return {state,change,error,context,saving,tasks,group:active?category(active.title):''};
 }
 
 export function MemorySettings({memory}:{memory:ReturnType<typeof useMemory>}){
   const {state:{prefs,pace,source},change,error}=memory;
   const [confirm,setConfirm]=useState(false);
+  const results=prefs.enabled?memory.tasks.flatMap(t=>outcomes(t,Math.max(prefs.since,Date.now()-month))):[];
+  const starts=results.flatMap(r=>r.startDelay===undefined?[]:[r.startDelay]);
   return <section className="memory-settings">
     <h3>本机记忆</h3>
-    <p>近 30 天有效完成 {pace.count} 段。{pace.learned?'通常约 '+pace.median+' 分钟，建议每步 '+pace.learned+' 分钟。':'记录较少或时长差异大，暂不推测节奏。'}</p>
+    <p>近 30 天{memory.group?'「'+memory.group+'」':''}有效完成 {pace.count} 段。{pace.learned?'通常约 '+pace.median+' 分钟，建议每步 '+pace.learned+' 分钟。':'记录较少或时长差异大，暂不推测节奏。'}</p>
+    {!!results.length&&<p>近 30 天采纳规划 {results.length} 次。{starts.length?'明确开始 '+starts.length+' 次，展示到开始平均 '+Math.round(starts.reduce((a,b)=>a+b,0)/starts.length/1000)+' 秒。':''}
+      {results.some(r=>r.completed)?'完成首步 '+results.filter(r=>r.completed).length+' 次。':''}未记录的行动不计。</p>}
     <label><input type="checkbox" disabled={memory.saving} checked={prefs.enabled} onChange={e=>void change({...prefs,enabled:e.target.checked,since:Date.now()},!e.target.checked)}/>学习我的节奏</label>
     <label>每步建议<select disabled={memory.saving} value={prefs.minutes} onChange={e=>void change({...prefs,minutes:Number(e.target.value)})}>
       <option value={0}>自动</option>{[5,10,15,25,40,60].map(m=><option key={m} value={m}>{m} 分钟</option>)}

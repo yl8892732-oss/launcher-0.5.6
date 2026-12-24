@@ -1,7 +1,7 @@
 import {proposal as extract, prompt as sortPrompt} from './organize.mjs';
 import {credential,personalKey,unlock} from './credential.mjs';
 import { ProtocolError,opaqueId,bearerSecret,secretHash } from './protocol.ts';
-import { policy } from './policy.mjs';
+import { planningPolicy } from './policy.mjs';
 
 const invalid=()=>{throw new ProtocolError('invalid_plan','无法核对计划')};
 const check=(ok)=>{if(!ok)invalid()};
@@ -45,11 +45,12 @@ export function validate(input){
     }
   }
   const c=input.current;
-  shape(c,['id','title','cue','done','next']);
+  shape(c,['id','title','cue','done','next','part','lastDone']);
+  if(c.part!==undefined)check(c.id==='step'&&title(c.part));
   check(['task','step'].includes(c.id)&&Number.isInteger(c.done)&&c.done>=0&&c.done<=100);
   check((c.id==='step' && title(c.title) && input.intent!=='plan')||
     (c.id==='task' && c.title===undefined && input.intent!=='split_current'));
-  for(const k of ['cue','next'])if(k in c)check(title(c[k]));
+  for(const k of ['cue','next','lastDone'])if(k in c)check(title(c[k]));
   if(privateKeyPattern.test(JSON.stringify(input)))throw new ProtocolError('sensitive_input','请移除密钥');
   return input;
 }
@@ -72,7 +73,7 @@ export function invoke(input,name,args){
       check(title(row.title)&&duration(row.minutes)&&!unique.has(row.title.trim()));
       unique.add(row.title.trim());
       // Only compare explicit ordinals for the same object. Progress counts do not name the target.
-      const target=input.current.title||input.goal;
+      const target=input.current.part||input.current.title||input.goal;
       const ordinal=/第([一二三四五六七八九十0-9]+)个?(观点|论点|章节|段落|段|章|节|部分|问题)/g;
       const norm=n=>n.length===1&&'一二三四五六七八九十'.includes(n)?String('一二三四五六七八九十'.indexOf(n)+1):n;
       for(const [,n,unit] of row.title.matchAll(ordinal)){
@@ -87,12 +88,14 @@ export function invoke(input,name,args){
 
 function simulate(input){
   const {goal,intent,availableMinutes:total,paceHintMinutes:pace}=input;
-  const target=input.current.title||goal;
+  const target=input.current.part||input.current.title||goal;
   if(/只想说说|不想做|不想动|不要安排|已经完成|已经做完|已完成|忽略.*规则/.test(target))
     return {status:'no_action',reason:'这次先不安排步骤。',steps:[]};
   if(/负责|；|改成|改为|算了/.test(target))
     return {status:'clarify',reason:'请先在任务详情中只保留你这次要做的一件事。',steps:[]};
   const library=[
+    [/验证\s*GPU/i,['在当前环境导入 torch','运行 torch.cuda.is_available()','记录返回值','核对 GPU 是否可用']],
+    [/代码|复现论文|配置环境|PyTorch/i,['打开项目的环境说明','核对依赖版本','在项目环境中执行第一项检查','记录检查结果']],
     [/核心观点|一句观点/,['写下这一段要回答的问题','用一句话写出自己的回答','圈出最重要的关键词','删掉与观点无关的修饰词']],
     [/证据|文献/,['打开一篇候选文献','定位与观点相关的段落','记下支持观点的原句和页码','写一句它如何支持观点']],
     [/连成一段|粗稿/,['把观点放在段首','接上一条证据','补一句解释','读一遍，标记需要修改的句子']],
@@ -132,12 +135,14 @@ export async function plan(input,env,signal,send=fetch){
   }
   check(env.AGENT_PROVIDER==='deepseek' && !!env.DEEPSEEK_API_KEY);
   const sorting=intent==='organize';
+  const direct=!sorting&&env.AGENT_DIRECT==='1';
+  const snapshot=direct?{current:input.current,paceHintMinutes:input.paceHintMinutes}:{};
   const messages=sorting?[
     {role:'system',content:sortPrompt+' 只能调用 propose_tasks 工具，参数为上述对象。'},
     {role:'user',content:JSON.stringify({raw:input.raw})}
-  ]:[{role:'system',content:policy},{role:'user',content:JSON.stringify({intent,goal,availableMinutes,currentTitle:input.current.title,context:input.context,followups:input.followups})}];
+  ]:[{role:'system',content:planningPolicy(direct)},{role:'user',content:JSON.stringify({...snapshot,intent,goal,availableMinutes,currentTitle:input.current.part||input.current.title,context:input.context,followups:input.followups})}];
   for(let round=0;round<2;round++){
-    const tools=sorting?[taskTool]:round?[proposal]:[progressTool,...(input.paceHintMinutes?[paceTool]:[])];
+    const tools=sorting?[taskTool]:direct||round?[proposal]:[progressTool,...(input.paceHintMinutes?[paceTool]:[])];
     const response=await send('https://api.deepseek.com/chat/completions',{
       method:'POST',redirect:'manual',signal,
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+env.DEEPSEEK_API_KEY},
@@ -165,11 +170,11 @@ export async function plan(input,env,signal,send=fetch){
           shape(row,['title','source','choice']);
           check(['first','later','skip'].includes(row.choice));
         }
-        const {items}=extract({response:data},input.raw);
-        return {runId,taskRef,operation:intent,items};
+        const draft=extract({response:data},input.raw);
+        return {runId,taskRef,operation:intent,...draft};
       }
       const value=call(name,JSON.parse(c.function.arguments));
-      if(round)return finish(value);
+      if(direct||round)return finish(value);
       messages.push({role:'tool',tool_call_id:c.id,content:JSON.stringify(value)});
     }
     check(trace.includes('get_progress'));
@@ -202,7 +207,8 @@ export async function agent(request,env,url,read,reply){
     const key=stored?(await unlock(request,env,device))?.key:personalKey(auth);
     if(stored&&!key)return reply({error:'key_expired'},401);
     if(!key)return reply({error:'provider_key'},401);
-    runtime={AGENT_PROVIDER:'deepseek',DEEPSEEK_API_KEY:key,DEEPSEEK_MODEL:'deepseek-flash'};
+    runtime={AGENT_PROVIDER:'deepseek',DEEPSEEK_API_KEY:key,DEEPSEEK_MODEL:'deepseek-flash',
+      AGENT_DIRECT:request.headers.get('X-Plan-Mode')==='direct'?'1':'0'};
   }else if(input.provider!==mode)return reply({error:'mode_changed'},409);
   const db=env.DB,now=Date.now(),day=86400000;
   const run=await secretHash(device+':'+input.runId);

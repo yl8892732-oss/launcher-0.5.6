@@ -387,7 +387,9 @@ test('memory: settings persist separately, clearing removes edits and keeps the 
     const db=h.load(),task=await db.createTask(input());
     const row={id:'one',title:'write',done:false,parts:[]};
     const first=await db.savePlan(task,[row]);
-    await db.savePlan(first,[{...row,parts:[{id:'a',title:'a',done:false},{id:'b',title:'b',done:false}]}]);
+    await db.savePlan(first,[{...row,parts:[{id:'a',title:'a',done:false},{id:'b',title:'b',done:false}]}],Date.now()-10);
+    assert.equal((await db.listTasks())[0].adoptions[0].id,'a');
+    assert.ok(!(await db.exportTasks()).includes('adoptions'));
     assert.equal((await db.listTasks())[0].paceEdits[0].direction,1);
     assert.ok(!(await db.exportTasks()).includes('paceEdits'));
     const prefs={enabled:false,since:Date.now(),minutes:10};
@@ -395,8 +397,10 @@ test('memory: settings persist separately, clearing removes edits and keeps the 
     assert.deepEqual(plain(await h.load().memoryPreferences()),prefs);
     const [after]=await db.listTasks();
     assert.equal(after.paceEdits,undefined);
+    assert.equal(after.adoptions,undefined);
     assert.equal(after.plan[0].parts.length,2);
-    await db.savePlan(after,[row]);
+    await db.savePlan(after,[row],Date.now());
+    assert.equal((await db.listTasks())[0].adoptions,undefined);
     assert.equal((await db.listTasks())[0].paceEdits,undefined);
   }finally{h.close();}
 });
